@@ -147,8 +147,14 @@ def time_calibration(time_source=None, tag_marks=None) -> str:
     return f"{src}{off:+g}/{_opt('tag_marks', tag_marks)}"
 
 
+_CHOICES = {"time_source": ("tow", "label"), "tag_marks": ("block_start", "block_end")}
+
+
 def _opt(name, value):
-    return DEFAULTS[name] if value is None else value
+    value = DEFAULTS[name] if value is None else value
+    if name in _CHOICES and value not in _CHOICES[name]:
+        raise ValueError(f"{name} must be one of {_CHOICES[name]}, not {value!r}")
+    return value
 HEADER_SIZE = 512
 TAG_SIZE = 72
 _TAG_RE = re.compile(rb"\d{6}\.\d\d\x00\x00\d{8}\x00")

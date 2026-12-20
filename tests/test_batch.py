@@ -77,6 +77,14 @@ def test_gps_week_rollover_is_continuous(tmp_path):
     assert str(t.iloc[45]) == "2024-02-10 23:59:42+00:00"
 
 
+def test_timing_choices_checked():
+    _need(EXCERPT)
+    with pytest.raises(ValueError):
+        dl.read_dld(EXCERPT, tag_marks="middle")
+    with pytest.raises(ValueError):
+        dl.time_calibration(time_source="gps")
+
+
 def test_leap_override():
     dl.DEFAULTS["leap_seconds"] = 19
     try:
