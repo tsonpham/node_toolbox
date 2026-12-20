@@ -87,6 +87,14 @@ def test_leap_override():
     assert dl.gps_utc_offset("2030-01-01") == 18
 
 
+def test_truncated_header(tmp_path):
+    _need(EXCERPT)
+    f = tmp_path / "short.DLD"
+    f.write_bytes(EXCERPT.read_bytes()[:300])
+    with pytest.raises(ValueError, match="truncated"):
+        dl.read_dld_header(f)
+
+
 def test_staged_response_constants():
     a = sn.staged_response(model="auspass", gain_db=0)
     b = sn.staged_response(model="dtcc", gain_db=0)

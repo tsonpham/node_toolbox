@@ -196,6 +196,8 @@ def read_dld_header(path) -> dict:
             raise ValueError(f"{path} is a Git LFS pointer, not the DLD data: install Git LFS and run "
                              "'git lfs install && git lfs pull' in the repository")
         raise ValueError(f"{path} is not a SmartSolo DLD file")
+    if len(h) < HEADER_SIZE:
+        raise ValueError(f"{path}: truncated DLD header ({len(h)} of {HEADER_SIZE} bytes)")
     t0, t1 = struct.unpack_from("<qq", h, 0xD0)
     lon, lat = struct.unpack_from("<dd", h, 0x190)
     m = _NAME_RE.search(path.stem)
