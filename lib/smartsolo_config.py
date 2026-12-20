@@ -163,8 +163,10 @@ def load_config(source=None, **overrides) -> dict:
             if isinstance(v, str) and v and not Path(v).is_absolute():
                 cfg[sec][key] = str((base / v).resolve())
     for k, v in overrides.items():
+        if "__" not in k:
+            raise KeyError(f"setting '{k}': use section__key=value, e.g. output__root='sds'")
         sec, key = k.split("__", 1)
-        cfg = _merge(cfg, {sec: {key: v}})
+        cfg = _merge(cfg, {sec: {key: str(v) if isinstance(v, Path) else v}})
     return cfg
 
 

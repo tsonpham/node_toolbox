@@ -120,6 +120,12 @@ def test_config_roundtrip(tmp_path):
         sc.load_config({"timing": {"tow_ofset_s": 1}})
 
 
+def test_config_overrides(tmp_path):
+    assert sc.load_config(None, output__root=tmp_path)["output"]["root"] == str(tmp_path)
+    with pytest.raises(KeyError, match="section__key"):
+        sc.load_config(None, output={"root": "x"})
+
+
 def test_mseed_with_blank_records(tmp_path):
     from obspy import Trace
 
