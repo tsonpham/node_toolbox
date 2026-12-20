@@ -70,6 +70,14 @@ def test_sample_deployments():
     assert abs(d["latitude"] + 71.550) < 0.001
 
 
+def test_anti_alias_filter_type_in_deployments(tmp_path):
+    log = tmp_path / "453022522" / "DigiSolo.LOG"
+    log.parent.mkdir()
+    txt = (NODES / "453022522" / "DigiSolo.LOG").read_text()
+    log.write_text(txt.replace("Anti-alias Filter Type = Linear", "Anti-alias Filter Type = Minimumn"))
+    assert set(loc.build_deployments(log)["anti_alias_filter_type"]) == {"Minimumn"}
+
+
 def test_moved_node_split_into_deployments(moved_log):
     deps = loc.build_deployments(moved_log)
     assert list(deps["session"]) == [1, 2]

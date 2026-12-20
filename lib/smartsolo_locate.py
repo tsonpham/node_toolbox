@@ -216,7 +216,8 @@ def _deployments_from_log(df: pd.DataFrame, info: pd.DataFrame | None,
             if len(m):
                 m = m.iloc[0]
                 for col in ["boot_reason", "device_type", "firmware_version", "sample_rate",
-                            "sample_rate_hz", "channel_1_gain", "channel_2_gain", "channel_3_gain"]:
+                            "sample_rate_hz", "channel_1_gain", "channel_2_gain", "channel_3_gain",
+                            "anti_alias_filter_type"]:
                     if col in m:
                         row[col] = m[col]
                 # boot-time geophone test of this power-up
