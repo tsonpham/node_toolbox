@@ -131,6 +131,14 @@ def test_node_folder_and_pulse():
     assert qc[qc.boot_no == 3]["noisy"].all()
 
 
+def test_deployment_cache_follows_input(tmp_path):
+    cache = tmp_path / "deps.csv"
+    one = loc.build_deployments(NODES / "453022522", cache=cache)
+    both = loc.build_deployments(LOGS, cache=cache)
+    assert set(both["serial"]) == {"453021267", "453022522"} and len(both) > len(one)
+    assert len(loc.build_deployments(LOGS, cache=cache)) == len(both)
+
+
 def test_circular_and_orientation():
     import smartsolo_orientation as so
     assert so.circular_mean([359, 1]) == pytest.approx(0, abs=1e-9)
@@ -230,6 +238,15 @@ def test_dld_label_jump_excerpt():
         n = min(x.stats.npts, y.stats.npts)
         lags[src] = xcorr_max(correlate(x.data[:n], y.data[:n], 1500), abs_max=False)[0] / 500
     assert abs(lags["label"] - 2.0) < 0.05 and abs(lags["tow"]) < 0.05
+
+
+def test_index_cache_follows_tag_marks(tmp_path):
+    import smartsolo_waveforms as wf
+    f = _dld("453004362", "seis000Z")
+    cache = tmp_path / "index.csv"
+    a = wf.index_waveforms([f], cache=cache, tag_marks="block_start")
+    b = wf.index_waveforms([f], cache=cache, tag_marks="block_end")
+    assert (a["starttime"] - b["starttime"]).dt.total_seconds().iloc[0] == pytest.approx(2.0)
 
 
 def test_dld_reader_never_modifies_files():

@@ -181,6 +181,8 @@ def index_waveforms(root, serial_from=None, component_func=None, mapping=None, e
         old["starttime"] = pd.to_datetime(old["starttime"], utc=True)
         old["endtime"] = pd.to_datetime(old["endtime"], utc=True)
 
+    import smartsolo_dld as dld
+    tcal = dld.time_calibration(tag_marks=tag_marks)
     rows = []
     known = {}
     if old is not None:
@@ -191,12 +193,12 @@ def index_waveforms(root, serial_from=None, component_func=None, mapping=None, e
         stat = f.stat()
         if key in known:
             g = known[key]
-            if (g["size"].iloc[0] == stat.st_size) and (g["mtime"].iloc[0] == int(stat.st_mtime)):
+            if ((g["size"].iloc[0] == stat.st_size) and (g["mtime"].iloc[0] == int(stat.st_mtime))
+                    and (g["format"].iloc[0] != "DLD" or g.get("time_cal", pd.Series([""])).iloc[0] == tcal)):
                 rows += g.to_dict("records")
                 continue
         fmt = exts[f.suffix.lower()]
         if fmt == "DLD":
-            import smartsolo_dld as dld
             try:
                 segs = dld.scan_dld(f, tag_marks=tag_marks)
             except Exception as exc:  # noqa: BLE001
@@ -208,7 +210,7 @@ def index_waveforms(root, serial_from=None, component_func=None, mapping=None, e
                                  location="", channel=g["component"],
                                  starttime=g["starttime"], endtime=g["endtime"],
                                  sampling_rate=g["sampling_rate"], npts=g["npts"],
-                                 size=stat.st_size, mtime=int(stat.st_mtime)))
+                                 size=stat.st_size, mtime=int(stat.st_mtime), time_cal=g["time_cal"]))
             if verbose:
                 print("indexed", f)
             continue
@@ -243,7 +245,7 @@ def index_waveforms(root, serial_from=None, component_func=None, mapping=None, e
 
     idx = pd.DataFrame(rows, columns=["path", "format", "serial", "component", "network",
                                       "station", "location", "channel", "starttime",
-                                      "endtime", "sampling_rate", "npts", "size", "mtime"])
+                                      "endtime", "sampling_rate", "npts", "size", "mtime", "time_cal"])
     idx["starttime"] = pd.to_datetime(idx["starttime"], utc=True)
     idx["endtime"] = pd.to_datetime(idx["endtime"], utc=True)
     idx["serial"] = idx["serial"].astype("string")

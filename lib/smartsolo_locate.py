@@ -269,9 +269,6 @@ def build_deployments(logs, n_stable: int = 5, stable_tol_m: float = 10.0,
     """
     import geopandas as gpd
 
-    if cache is not None and Path(cache).exists():
-        return _read_table(cache)
-
     if isinstance(logs, (str, os.PathLike)) and Path(logs).is_dir():
         files = find_logs(logs)
     elif isinstance(logs, (list, tuple)) and all(Path(p).is_dir() for p in logs):
@@ -280,6 +277,10 @@ def build_deployments(logs, n_stable: int = 5, stable_tol_m: float = 10.0,
         files = sl._expand_paths(logs)
     if not files:
         raise FileNotFoundError(f"No log files found in {logs!r}")
+    if cache is not None and Path(cache).exists():
+        cached = _read_table(cache)
+        if set(cached["log_file"].astype(str)) == set(map(str, files)):
+            return cached
 
     rows = []
     for f in files:
