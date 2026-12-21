@@ -335,6 +335,13 @@ def _tags_from_buffer(buf, block, period, n, time_source=None) -> pd.DataFrame:
     })
     df["time_label"] = pd.to_datetime(df["time_label"], utc=True)
     df["time_tow"] = t_tow
+    bad = df["time_tow"].isna().to_numpy()
+    if bad.any() and (~bad).sum() >= 2:
+        good, idx = np.flatnonzero(~bad), np.flatnonzero(bad)
+        sec = (df["time_tow"].iloc[good] - GPS_EPOCH).dt.total_seconds().to_numpy()
+        df.loc[bad, "time_tow"] = GPS_EPOCH + pd.to_timedelta(np.round(np.interp(idx, good, sec) * 1000), unit="ms")
+        df.loc[bad, "gps_ms"] = np.round(np.interp(idx, good, df["gps_ms"].to_numpy()[good])).astype(np.int64)
+        warnings.warn(f"{int(bad.sum())} time tag(s) without GPS time, interpolated from the neighbouring tags")
     src = _opt("time_source", time_source)
     df["time"] = df["time_tow"] if (src == "tow" and df["time_tow"].notna().all()) else df["time_label"]
     df["label_minus_tow_s"] = (df["time_label"] - df["time_tow"]).dt.total_seconds()

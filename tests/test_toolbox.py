@@ -242,6 +242,23 @@ def test_dld_reader_never_modifies_files():
     assert (hashlib.sha256(f.read_bytes()).hexdigest(), os.stat(f).st_mtime_ns) == before
 
 
+def test_dld_one_bad_tag_interpolated(tmp_path):
+    import smartsolo_dld as dl
+    f = _dld("453004362", "seis000Z")
+    raw = bytearray(f.read_bytes())
+    _, block, period, _, _, _ = dl._parsed(f)
+    off = dl.HEADER_SIZE + 10 * period + block
+    raw[off + 4:off + 12] = bytes(8)
+    raw[off + 56:off + 72] = bytes(16)
+    bad = tmp_path / "seis000Z.DLD"
+    bad.write_bytes(bytes(raw))
+    with pytest.warns(UserWarning, match="interpolated"):
+        st = dl.read_dld(bad)
+    ref = dl.read_dld(f)
+    assert len(st) == 1 and st[0].stats.starttime == ref[0].stats.starttime
+    assert np.array_equal(st[0].data, ref[0].data)
+
+
 def test_dld_neighbouring_nodes_align_with_tow_time():
     """453004362 stands 5 m from 453009194: ambient noise lines up at ~0 lag."""
     from obspy import UTCDateTime
